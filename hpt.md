@@ -601,69 +601,109 @@ This statement can be repeated.
 
 Route
 Syntax:  
-`route [<flavour>] <target> <linkWW> [<linkWW> ...]`
+`route <flavour> <routeVia> <target> [<target> ...]` `route nopack <target> [<target> ...]`
 
 Example:  
-`route crash 2:2433/1245 2:2433/* 2:2432/*`
+`route crash 2:2433/1245 2:2433/* 2:2432/*` `route nopack 2:5020/98*`
 
-This statement defines a route.
+The **route** statement defines a route to destination address namely the node address via which we send the netmail containing the specific destination address.
 
-**flavour:**
+There are two variants of the statement. The first one defines a route to \<target\>. The second one with ’nopack’ (or ’no-pack’) just after the ’route’ keyword tells not to process netmail when its destination coinsides with an address in \<target\>.
 
-1.  hold (.hut/.hlo)
+**\<target\>** is one specific destination address or a DOS-style pattern containing characters **?** and/or **\*** and defining a set of destination addresses.
 
-2.  normal (.out/.flo)
+**\<flavour\>** is an instruction to mailer how it should handle the netmail and it can be one of the following keywords:
 
-3.  crash (.cut/.clo)
+-   hold
 
-4.  direct (.dut./dlo)
+-   normal
 
-5.  immediate (.iut/.ilo)
+-   crash
 
-Flavour can be omitted if target is a link defined by `Link` section. In this case the link’s `netMailFlavour` is used as flavour.
+-   direct
 
-**target:**
+-   immediate
 
-1.  \<addr\> - mail is routed to this address
+If the flavour is ’hold’, then the mailer should transfer the mail during an incoming session only. So the mail will be placed into outbound directory and it will wait for an incoming session. If the flavour differs from ’hold’, then the mail may be transferred both during an incoming and an outgoing session. Interpretation of all flavours except ’hold’ depends on the mailer.
 
-2.  host - mail is routed to zone:net/0.0 address
+The file extension of the netmail file or the flow file which the tosser puts into the outbound depends on the flavour:
 
-3.  hub - hub-routing, does not use the hubs defined in the nodelist but uses the nodes: addr - (addr.node %100). e.g.: a mail to node 2:2433/1245 is send to 2:2433/1200, but a mail to node 2:2433/355 is send to 2:2433/300 which currently does not exist. BE CAREFUL!
+<table>
+<col width="46%" />
+<col width="30%" />
+<col width="24%" />
+<thead>
+<tr class="header">
+<th align="left"><p>flavour</p></th>
+<th align="left"><p>netmail</p></th>
+<th align="left"><p>flow</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><p>hold</p></td>
+<td align="left"><p>.hut</p></td>
+<td align="left"><p>.hlo</p></td>
+</tr>
+<tr class="even">
+<td align="left"><p>normal</p></td>
+<td align="left"><p>.out</p></td>
+<td align="left"><p>.flo</p></td>
+</tr>
+<tr class="odd">
+<td align="left"><p>crash</p></td>
+<td align="left"><p>.cut</p></td>
+<td align="left"><p>.clo</p></td>
+</tr>
+<tr class="even">
+<td align="left"><p>direct</p></td>
+<td align="left"><p>.dut</p></td>
+<td align="left"><p>.dlo</p></td>
+</tr>
+<tr class="odd">
+<td align="left"><p>immediate</p></td>
+<td align="left"><p>.iut</p></td>
+<td align="left"><p>.ilo</p></td>
+</tr>
+</tbody>
+</table>
 
-4.  boss - mail is routed to zone:net/node.0 address
+**\<routeVia\>** defines the node via which the mail will be sent to destination. It may take the following values:
 
-5.  no-route (noroute) - direct route according to current flavour
+-   \<address\> – mail is routed to destination via this specific address.
 
-6.  no-pack (nopack) - don’t process this mail
+-   host – when this keyword is used, mail will be transmitted via the node whose address is formed from the destination address with node and a point numbers equated to zero.
 
-linkWW is a DOS-style pattern with ? and \*.
+-   hub – this keyword denotes hub-routing, which does not use the hubs defined in the nodelist but uses the node address defined by formula:
 
-Route statements are parsed in descending order: Pseudo-code:
+    `via_address = (destination_address / 100) * 100`
 
-      1) actual = first statement
+    Here ’/ 100’ denotes integer division discarding the remainder. E.g. a mail to node 2:2433/1245 is sent via 2:2433/1200, but a mail to node 2:2433/355 is sent via 2:2433/300 which currently does not exist. BE CAREFUL!
 
-      2) if linkWWW = msg-destination using pattern matching
+-   boss – this keyword is used when destination system is a point. If the destination address is zone:net/node.point then mail is routed via zone:net/node.0
 
-      2a) take this routing and return
+-   no-route (or noroute) – this keyword is a misnomer in a way and in fact it means route to destination via itself.
 
-      2b) else actual = next statement
+One may use the second variant of the route statement in the form
 
-      3) jump to 2)
+`route <flavour> nopack <target> [<target> ...]`
 
-NOTE! This statement must occur after "link" sections.
+Here the \<flavour\> is ignored. Such use is deprecated and it is left for compatibility with old versions.
 
-This statement can be repeated.
+There can be several route statements. They are parsed in the order they are written until the statement with the target containing the destination address from the netmail is found.
+
+**NOTE!** This statement must occur after "link" sections.
 
 ### RouteFile
 
 RouteFile
 Syntax:  
-`routeFile <flavour> <target> <linkWW> [<linkWW> ...]`
+`routeFile <flavour> <routeVia> <target> [<target> ...]` `routeFile nopack <target> [<target> ...]`
 
 Example:  
-`routeFile crash 2:2433/1245 2:2433/* 2:2432/*`
+`routeFile crash 2:2433/1245 2:2433/* 2:2432/*` `routeFile nopack 2:5020/98*`
 
-This statement is the same as the `Route` statement, but applies only to msgs with file attaches. Files are routed with netmail msgs. If no `RouteFile` defined, then files will be not routed at all!
+This statement is the same as the [Route](#Route) statement, but applies only to messages with file attaches. Files are routed together with netmail messages. If no `RouteFile` defined, then files will be not routed at all!
 
 This statement can be repeated.
 
@@ -671,12 +711,12 @@ This statement can be repeated.
 
 RouteMail
 Syntax:  
-`routeMail <flavour> <target> <linkWW> [<linkWW> ...]`
+`routeMail <flavour> <routeVia> <target> [<target> ...]` `routeMail nopack <target> [<target> ...]`
 
 Example:  
-`routeMail crash 2:2433/1245 2:2433/* 2:2432/*`
+`routeMail crash 2:2433/1245 2:2433/* 2:2432/*` `routeMail nopack 2:5020/98*`
 
-This statement is the same as the `Route` statement.
+This statement is the same as the [Route](#Route) statement.
 
 This statement can be repeated.
 
